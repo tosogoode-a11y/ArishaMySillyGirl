@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" />
+  <title>для аришки</title>
+  <style>
+    :root {
+      --bg: #07060a;
+      --surface-2: #191224;
+      --ink: #f6f4fa;
+      --muted: #b3a9c4;
+      --wine: #7c1d3f;
+      --plum: #4d2278;
+      --line: rgba(255, 255, 255, 0.12);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
+      background: var(--bg); color: var(--ink);
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    .bg-glow {
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(circle at 18% 14%, rgba(124, 29, 63, 0.36), transparent 46%),
+        radial-gradient(circle at 84% 82%, rgba(77, 34, 120, 0.34), transparent 50%),
+        linear-gradient(180deg, #07060a 0%, #0d0913 100%);
+    }
+    canvas#snow { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
+    .app {
+      position: relative; z-index: 2; width: 100%; height: 100%;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: 18px; max-width: 540px; margin: 0 auto;
+    }
+    .topbar { display: flex; align-items: center; gap: 12px; }
+    .progress { display: flex; gap: 6px; flex: 1; }
+    .progress span { height: 3px; flex: 1; border-radius: 99px; background: rgba(255,255,255,.16); }
+    .progress span.active { background: #fff; }
+    .progress span.done { background: rgba(255,255,255,.55); }
+    .tag-pill { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 5px 11px; background: rgba(255,255,255,.05); }
+    .stage { position: relative; flex: 1; margin: 14px 0; touch-action: pan-y; }
+    .card {
+      position: absolute; inset: 0; border-radius: 26px; border: 1px solid var(--line);
+      background: linear-gradient(165deg, rgba(25, 18, 36, 0.96), rgba(12, 9, 18, 0.98));
+      box-shadow: 0 24px 70px rgba(0,0,0,.65); padding: 24px 22px;
+      display: none; flex-direction: column; overflow-y: auto;
+      transition: transform .32s ease, opacity .32s ease;
+    }
+    .card.active { display: flex; }
+    .card.snow-card {
+      background: linear-gradient(175deg, #f4f2f8, #dcd5e8); color: #0d0a12;
+      border-color: rgba(255,255,255,.75);
+    }
+    .kicker { font-size: 11px; text-transform: uppercase; letter-spacing: .14em; color: #e4a6be; margin-bottom: 10px; }
+    .card.snow-card .kicker { color: var(--wine); }
+    .title { font-family: Georgia, serif; font-size: clamp(26px, 6vw, 34px); line-height: 1.12; margin: 0 0 14px; }
+    .body-text { font-size: 15px; line-height: 1.65; margin: 0 0 14px; white-space: pre-line; }
+    .heart-divider { margin: 14px 0; font-size: 15px; letter-spacing: 6px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+    .quote-chip { font-size: 13px; padding: 8px 12px; border-radius: 14px; background: rgba(255,255,255,.07); border: 1px solid var(--line); }
+    .card.snow-card .quote-chip { background: rgba(13,10,18,.07); color: #140f1d; }
+    .lang-search {
+      width: 100%; padding: 10px 14px; border-radius: 12px; border: 1px solid var(--line);
+      background: rgba(255,255,255,.08); color: inherit; font-size: 13px; margin-bottom: 10px; outline: none;
+    }
+    .lang-box {
+      flex: 1; min-height: 200px; overflow-y: auto; border-radius: 16px; border: 1px solid var(--line);
+      padding: 10px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-content: start;
+    }
+    .lang-item { font-size: 12px; padding: 7px 9px; border-radius: 10px; background: rgba(124,29,63,.18); }
+    .card.snow-card .lang-item { background: rgba(77,34,120,.1); }
+    .lang-item b { display: block; font-size: 10px; opacity: .7; text-transform: uppercase; }
+    .controls { display: flex; align-items: center; gap: 10px; }
+    .nav-btn {
+      appearance: none; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink);
+      border-radius: 14px; padding: 12px 16px; font-size: 14px; cursor: pointer;
+    }
+    .nav-btn.primary { flex: 1; background: linear-gradient(90deg, var(--wine), var(--plum)); font-weight: 600; }
+    .counter-txt { font-size: 12px; color: var(--muted); min-width: 48px; text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="bg-glow"></div>
+  <canvas id="snow"></canvas>
+  <div class="app">
+    <div class="topbar">
+      <div class="progress" id="progress"></div>
+      <div class="tag-pill">🖤 🤍 🖤</div>
+    </div>
+    <div class="stage" id="stage"></div>
+    <div class="controls">
+      <button class="nav-btn" id="prevBtn">←</button>
+      <div class="counter-txt" id="counterTxt">1 / 5</div>
+      <button class="nav-btn primary" id="nextBtn">смахнуть влево →</button>
+    </div>
+  </div>
+  <script>
+    const LANGS = [
+      ["Русский", "Я тебя люблю"], ["Українська", "Я тебе кохаю"], ["English", "I love you"],
+      ["Español", "Te amo"], ["Français", "Je t'aime"], ["Deutsch", "Ich liebe dich"],
+      ["Italiano", "Ti amo"], ["Português", "Eu te amo"], ["日本語", "愛してる"],
+      ["한국어", "사랑해"], ["中文", "我爱你"], ["العربية", "أحبك"], ["עברית", "אני אוהב אותך"],
+      ["Türkçe", "Seni seviyorum"], ["Polski", "Kocham cię"], ["Čeština", "Miluji tě"],
+      ["Nederlands", "Ik hou van je"], ["Svenska", "Jag älskar dig"], ["Norsk", "Jeg elsker deg"],
+      ["Dansk", "Jeg elsker dig"], ["Suomi", "Rakastan sinua"], ["Ελληνικά", "Σ' αγαπώ"],
+      ["Română", "Te iubesc"], ["Magyar", "Szeretlek"], ["Български", "Обичам те"],
+      ["Српски", "Волим те"], ["ქართული", "მიყვარხარ"], ["Հայերեն", "Ես քեզ սիրում եմ"],
+      ["Қазақша", "Мен сені жақсы көремін"], ["Беларуская", "Я цябе кахаю"], ["हिन्दी", "मैं तुमसे प्यार करता हूँ"],
+      ["اردو", "میں تم سے پیار کرتا ہوں"], ["বাংলা", "আমি তোমায় ভালোবাসি"], ["فارسی", "دوستت دارم"],
+      ["ไทย", "ฉันรักคุณ"], ["Tiếng Việt", "Anh yêu em"], ["Bahasa Indonesia", "Aku cinta kamu"],
+      ["Tagalog", "Mahal kita"], ["Kiswahili", "Nakupenda"], ["Gaeilge", "Tá grá agam ort"],
+      ["Íslenska", "Ég elska þig"], ["Latina", "Te amo"], ["Esperanto", "Mi amas vin"],
+      ["Монгол", "Би чамд хайртай"], ["Татар", "Мин сине яратам"], ["Кыргыз", "Мен сени сүйөм"],
+      ["Klingon", "qaparHa'"], ["Na'vi", "Txo livu"], ["Toki Pona", "mi olin e sina"]
+    ];
+
+    const CARDS = [
+      {
+        snow: false, kicker: "с 6 декабря · полторы недели", title: "я сделал для тебя",
+        body: "просто без повода, без даты и без пафоса.\n\nсмахивай влево — там немного про нас, про твои глаза и про то как я рад что мы пересеклись.",
+        hearts: "🖤  🤍  🖤"
+      },
+      {
+        snow: true, kicker: "от меня", title: "ты правда очень красивая",
+        body: "мне реально нравится как ты выглядишь, твои глаза, даже когда ты сонная и пишешь лесенкой в три ночи.\n\nя оч хочу чтоб ты никогда не грустила. когда у тебя херня дома или просто накатывает, не закрывайся и не извиняйся за мелочи, я рядом.",
+        hearts: "🤍  🖤  🤍"
+      },
+      { snow: false, kicker: "на разных языках", title: "я тебя люблю", body: "можешь поискать свой через строку ниже.", isLangs: true },
+      {
+        snow: true, kicker: "внутряки", title: "чуть-чуть нас",
+        body: "без лишней жести, чисто наш вайб:",
+        chips: ["«фю»", "«мур» / котек", "«не извиняйся»", "спать по 4 часа — не норма", "инет как отдельный персонаж"],
+        hearts: "🖤  🤍  🖤"
+      },
+      {
+        snow: false, kicker: "вместо точки", title: "очень ценю тебя",
+        body: "я правда старался собрать эту открытку для тебя, чтоб ты улыбнулась.\n\nочень тебя люблю и ценю. надеюсь мы никогда не расстанемся.\n\nи да… за эту открытку ты обязана восстановить свой режим. ложись нормально, дурко.",
+        hearts: "🤍  🖤  🤍"
+      }
+    ];
+
+    const stage = document.getElementById("stage");
+    const progressEl = document.getElementById("progress");
+    const counterTxt = document.getElementById("counterTxt");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    let idx = 0, startX = 0, dx = 0, dragging = false;
+
+    const cardEls = CARDS.map((c) => {
+      const el = document.createElement("article");
+      el.className = "card" + (c.snow ? " snow-card" : "");
+      const k = document.createElement("div"); k.className = "kicker"; k.textContent = c.kicker;
+      const t = document.createElement("h2"); t.className = "title"; t.textContent = c.title;
+      const b = document.createElement("p"); b.className = "body-text"; b.textContent = c.body;
+      el.append(k, t, b);
+
+      if (c.chips) {
+        const wrap = document.createElement("div"); wrap.className = "chips";
+        c.chips.forEach(txt => { const chip = document.createElement("div"); chip.className = "quote-chip"; chip.textContent = txt; wrap.append(chip); });
+        el.append(wrap);
+      }
+      if (c.isLangs) {
+        const input = document.createElement("input"); input.className = "lang-search"; input.placeholder = "поиск языка...";
+        const box = document.createElement("div"); box.className = "lang-box";
+        const draw = (q = "") => {
+          const n = q.trim().toLowerCase();
+          box.innerHTML = "";
+          LANGS.filter(([l, p]) => !n || l.toLowerCase().includes(n) || p.toLowerCase().includes(n))
+            .forEach(([l, p]) => {
+              const item = document.createElement("div"); item.className = "lang-item";
+              item.innerHTML = "<b>" + l + "</b>" + p;
+              box.append(item);
+            });
+        };
+        input.addEventListener("input", () => draw(input.value));
+        draw();
+        el.append(input, box);
+      }
+      if (c.hearts) {
+        const h = document.createElement("div"); h.className = "heart-divider"; h.textContent = c.hearts;
+        el.append(h);
+      }
+      stage.append(el);
+      return el;
+    });
+
+    function render() {
+      progressEl.innerHTML = "";
+      CARDS.forEach((_, i) => {
+        const s = document.createElement("span");
+        if (i < idx) s.className = "done";
+        if (i === idx) s.className = "active";
+        progressEl.append(s);
+      });
+      cardEls.forEach((el, i) => {
+        el.classList.toggle("active", i === idx);
+        el.style.transform = "";
+      });
+      counterTxt.textContent = (idx + 1) + " / " + CARDS.length;
+      prevBtn.disabled = idx === 0;
+      nextBtn.textContent = idx === CARDS.length - 1 ? "сначала ↺" : "смахнуть влево →";
+    }
+
+    function go(n) { idx = (n + CARDS.length) % CARDS.length; render(); }
+    prevBtn.onclick = () => { if (idx > 0) go(idx - 1); };
+    nextBtn.onclick = () => go(idx + 1);
+
+    stage.addEventListener("pointerdown", e => {
+      if (e.target.closest("input, .lang-box, button")) return;
+      dragging = true; startX = e.clientX; dx = 0;
+    });
+    stage.addEventListener("pointermove", e => {
+      if (!dragging) return; dx = e.clientX - startX;
+      cardEls[idx].style.transition = "none";
+      cardEls[idx].style.transform = `translate3d(${dx}px,0,0) rotate(${dx * 0.03}deg)`;
+    });
+    const end = () => {
+      if (!dragging) return; dragging = false;
+      cardEls[idx].style.transition = "";
+      if (dx < -70 && idx < CARDS.length - 1) go(idx + 1);
+      else if (dx > 70 && idx > 0) go(idx - 1);
+      else render();
+      dx = 0;
+    };
+    stage.addEventListener("pointerup", end);
+    stage.addEventListener("pointercancel", end);
+
+    const canvas = document.getElementById("snow"), ctx = canvas.getContext("2d");
+    let flakes = [];
+    const resize = () => {
+      canvas.width = innerWidth; canvas.height = innerHeight;
+      flakes = Array.from({ length: 65 }, () => ({
+        x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+        r: .8 + Math.random() * 2, vy: .5 + Math.random() * 1.1, a: .25 + Math.random() * .6
+      }));
+    };
+    const tick = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (const f of flakes) {
+        f.y += f.vy; if (f.y > canvas.height) { f.y = -5; f.x = Math.random() * canvas.width; }
+        ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255,255,255,${f.a})`; ctx.fill();
+      }
+      requestAnimationFrame(tick);
+    };
+    addEventListener("resize", resize); resize(); tick(); render();
+  </script>
+</body>
+</html>
