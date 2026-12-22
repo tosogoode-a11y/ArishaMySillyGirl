@@ -63,4 +63,91 @@
       0% { transform: translate(0, 0) rotate(0deg); }
       25% { transform: translate(calc(var(--shk, 2px) * -1), var(--shk, 2px)) rotate(-0.8deg); }
       50% { transform: translate(var(--shk, 2px), calc(var(--shk, 2px) * -1)) rotate(0.8deg); }
-      75% { transform:
+      75% { transform: translate(var(--shk, 2px), var(--shk, 2px)) rotate(0deg); }
+      100% { transform: translate(calc(var(--shk, 2px) * -1), calc(var(--shk, 2px) * -1)) rotate(0.4deg); }
+    }
+
+    .intro-kicker { font-size: 12px; letter-spacing: 0.24em; text-transform: uppercase; color: var(--muted); margin-bottom: 24px; }
+    .hold-wrap {
+      position: relative; width: 240px; height: 240px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; touch-action: none;
+    }
+    .ring {
+      position: absolute; inset: 6px; border-radius: 50%; pointer-events: none;
+      border: 1px solid rgba(255,255,255,0.26);
+      box-shadow: 0 0 42px rgba(255,255,255,0.09), inset 0 0 28px rgba(255,255,255,0.06);
+      animation: breathe 3s ease-in-out infinite;
+    }
+    .ring.r2 { inset: 24px; animation-delay: 0.7s; border-color: rgba(255,255,255,0.16); }
+    @keyframes breathe { 0%,100% { transform: scale(1); opacity: 0.65; } 50% { transform: scale(1.09); opacity: 1; } }
+
+    .hold-progress { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+    .hold-progress circle {
+      fill: none; stroke: #ffffff; stroke-width: 3.2; stroke-linecap: round;
+      stroke-dasharray: 728; stroke-dashoffset: 728;
+      filter: drop-shadow(0 0 12px rgba(255,255,255,0.95));
+    }
+    .heart-btn { width: 136px; height: 128px; display: flex; align-items: center; justify-content: center; z-index: 2; pointer-events: none; }
+    .heart-btn svg { width: 100%; height: 100%; overflow: visible; }
+    .intro-hint { margin-top: 22px; font-size: 14px; letter-spacing: 0.1em; color: #ececf4; }
+    .intro-sub { margin-top: 8px; font-size: 12.5px; color: var(--muted); min-height: 20px; font-variant-numeric: tabular-nums; }
+
+    .app {
+      position: fixed; inset: 0; z-index: 5;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.85s ease;
+    }
+    .app.visible { opacity: 1; pointer-events: auto; }
+
+    .topbar {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      z-index: 20; display: flex; gap: 10px; align-items: center;
+      padding: 7px 14px; border-radius: 999px;
+      background: rgba(12, 12, 18, 0.78); border: 1px solid var(--line);
+      backdrop-filter: blur(14px); font-size: 11.5px; color: #e2e2ec;
+      font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .pill-btn {
+      border: 1px solid rgba(255,255,255,0.25); background: rgba(255,255,255,0.1);
+      color: #fff; border-radius: 999px; padding: 6px 13px; font-size: 11px;
+      cursor: pointer; letter-spacing: 0.06em; text-transform: uppercase;
+      transition: transform 0.14s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .pill-btn:active { transform: scale(0.93); }
+    .pill-btn.active { background: #fff; color: #050507; box-shadow: 0 0 20px rgba(255,255,255,0.5); }
+
+    .progress-bar {
+      position: fixed; right: 14px; top: 50%; transform: translateY(-50%);
+      display: flex; flex-direction: column; gap: 6px; z-index: 16;
+    }
+    .progress-bar button {
+      width: 4px; height: 18px; border: 0; padding: 0; border-radius: 99px;
+      background: rgba(255,255,255,0.2); cursor: pointer; transition: all 0.3s ease;
+    }
+    .progress-bar button.done { background: rgba(255,255,255,0.55); }
+    .progress-bar button.active { background: #ffffff; height: 34px; box-shadow: 0 0 14px rgba(255,255,255,0.9); }
+
+    .stage {
+      position: relative; width: 100%; height: 100%;
+      max-width: 640px; padding: 64px 20px 92px;
+      touch-action: none; cursor: grab;
+    }
+    .stage.dragging { cursor: grabbing; }
+
+    .card {
+      position: absolute; inset: 64px 20px 92px;
+      border-radius: 34px; border: 1px solid var(--line);
+      background: linear-gradient(165deg, rgba(25, 25, 34, 0.92), rgba(7, 7, 11, 0.97));
+      backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px);
+      box-shadow: 0 36px 110px rgba(0,0,0,0.88), inset 0 1px 0 rgba(255,255,255,0.18);
+      padding: clamp(24px, 5vw, 44px) clamp(20px, 5vw, 38px);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center;
+      opacity: 0; transform: translate3d(0, 68px, 0) scale(0.95);
+      pointer-events: none;
+      transition: transform 0.52s cubic-bezier(0.18, 0.92, 0.25, 1), opacity 0.42s ease;
+      overflow-y: auto;
+    }
+    .card.active { opacity: 1; transform: translate3d(0, 0, 0) scale(1); pointer-events: auto; }
+    .card.prev { opacity: 0; transform: translate3d(0, -68px, 0) scale(0.95); }
