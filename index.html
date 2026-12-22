@@ -10,7 +10,6 @@
       --ink: #f5f5f8;
       --muted: #a2a1b0;
       --line: rgba(255, 255, 255, 0.16);
-      --glass: rgba(16, 16, 23, 0.88);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
@@ -51,7 +50,6 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-    /* ИНТРО С СЕРДЦЕМ */
     .intro {
       position: fixed; inset: 0; z-index: 25;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -95,7 +93,6 @@
     .intro-hint { margin-top: 22px; font-size: 14px; letter-spacing: 0.1em; color: #ececf4; }
     .intro-sub { margin-top: 8px; font-size: 12.5px; color: var(--muted); min-height: 20px; font-variant-numeric: tabular-nums; }
 
-    /* ОСНОВНОЙ ЭКРАН */
     .app {
       position: fixed; inset: 0; z-index: 5;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -166,4 +163,7 @@
       font-family: Georgia, "Times New Roman", serif;
       font-size: clamp(28px, 6.2vw, 44px); line-height: 1.14;
       margin: 0 0 18px;
-      background: linear-gradient(120deg, #ffffff 0%, #b8b8cc 48%, #ffffff 100
+      background: linear-gradient(120deg, #ffffff 0%, #b8b8cc 48%, #ffffff 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      animation: shineText 5.5s linear infinite;
