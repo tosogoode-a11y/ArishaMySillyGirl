@@ -7,9 +7,9 @@
   <style>
     :root {
       --bg: #050507;
-      --ink: #f5f5f8;
-      --muted: #a2a1b0;
-      --line: rgba(255, 255, 255, 0.16);
+      --ink: #f4f4f6;
+      --muted: #9b9aa6;
+      --line: rgba(255, 255, 255, 0.14);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; }
     html, body {
@@ -19,41 +19,659 @@
     }
 
     .ambient {
-      position: fixed; inset: -26%; pointer-events: none; z-index: 0;
+      position: fixed; inset: -22%; pointer-events: none; z-index: 0;
       background:
-        radial-gradient(circle at 18% 20%, rgba(255,255,255,0.14), transparent 42%),
-        radial-gradient(circle at 82% 76%, rgba(190,185,220,0.11), transparent 48%),
-        radial-gradient(circle at 52% 48%, rgba(120,120,145,0.10), transparent 60%),
+        radial-gradient(circle at 20% 22%, rgba(255,255,255,0.11), transparent 42%),
+        radial-gradient(circle at 80% 74%, rgba(180,180,200,0.09), transparent 46%),
+        radial-gradient(circle at 50% 50%, rgba(110,110,130,0.08), transparent 58%),
         #050507;
-      animation: ambientDrift 15s ease-in-out infinite alternate;
+      animation: drift 14s ease-in-out infinite alternate;
     }
-    @keyframes ambientDrift {
-      0% { transform: scale(1) translate3d(0,0,0) rotate(0deg); }
-      100% { transform: scale(1.12) translate3d(-2.5%, 2.2%, 0) rotate(1.5deg); }
+    @keyframes drift {
+      0% { transform: scale(1) translate3d(0,0,0); }
+      100% { transform: scale(1.1) translate3d(-2.5%, 2%, 0); }
     }
 
     canvas#fx { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 1; }
 
     .flash {
-      position: fixed; inset: 0; z-index: 60; pointer-events: none;
-      background: radial-gradient(circle, #ffffff 0%, #f1f1f7 45%, #050507 100%);
-      opacity: 0; transition: opacity 0.8s ease;
+      position: fixed; inset: 0; z-index: 50; pointer-events: none;
+      background: radial-gradient(circle, #ffffff 0%, #f0f0f5 48%, #050507 100%);
+      opacity: 0; transition: opacity 0.75s ease;
     }
     .flash.show { opacity: 1; }
 
-    .toast {
-      position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%) translateY(10px);
-      z-index: 40; padding: 9px 18px; border-radius: 999px;
-      background: #ffffff; color: #050507; font-size: 12.5px; font-weight: 700;
-      opacity: 0; pointer-events: none; transition: all 0.25s ease;
-      box-shadow: 0 12px 32px rgba(0,0,0,0.45);
-    }
-    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-
+    /* ИНТРО */
     .intro {
-      position: fixed; inset: 0; z-index: 25;
+      position: fixed; inset: 0; z-index: 20;
       display: flex; flex-direction: column; align-items: center; justify-content: center;
       padding: 24px; text-align: center;
-      transition: opacity 0.7s ease, transform 0.7s ease;
+      transition: opacity 0.65s ease, transform 0.65s ease;
     }
-    .intro.hidden { opacity: 0; pointer-events: none; transform: scale
+    .intro.hidden { opacity: 0; pointer-events: none; transform: scale(1.08); }
+
+    .intro-kicker { font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: var(--muted); margin-bottom: 24px; }
+
+    .hold-wrap {
+      position: relative; width: 220px; height: 220px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; touch-action: none;
+    }
+    .ring {
+      position: absolute; inset: 6px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.24);
+      box-shadow: 0 0 36px rgba(255,255,255,0.08), inset 0 0 24px rgba(255,255,255,0.05);
+      animation: breathe 3.2s ease-in-out infinite;
+    }
+    .ring.r2 { inset: 22px; animation-delay: 0.6s; border-color: rgba(255,255,255,0.14); }
+    @keyframes breathe { 0%,100% { transform: scale(1); opacity: 0.6; } 50% { transform: scale(1.08); opacity: 1; } }
+
+    .heart-btn { width: 118px; height: 118px; display: flex; align-items: center; justify-content: center; z-index: 2; }
+    .heart-btn svg { width: 100%; height: 100%; overflow: visible; }
+
+    .hold-progress { position: absolute; inset: 0; transform: rotate(-90deg); pointer-events: none; }
+    .hold-progress circle {
+      fill: none; stroke: #ffffff; stroke-width: 2.6; stroke-linecap: round;
+      stroke-dasharray: 678; stroke-dashoffset: 678;
+      filter: drop-shadow(0 0 10px rgba(255,255,255,0.9));
+    }
+
+    .intro-hint { margin-top: 22px; font-size: 13px; letter-spacing: 0.08em; color: #e2e2ea; }
+    .intro-sub { margin-top: 8px; font-size: 12px; color: var(--muted); min-height: 18px; font-variant-numeric: tabular-nums; }
+
+    body.shaking .intro { animation: shake 0.065s infinite; }
+    @keyframes shake {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      25% { transform: translate(calc(var(--shk, 2px) * -1), var(--shk, 2px)) rotate(-0.7deg); }
+      50% { transform: translate(var(--shk, 2px), calc(var(--shk, 2px) * -1)) rotate(0.7deg); }
+      75% { transform: translate(var(--shk, 2px), var(--shk, 2px)) rotate(0deg); }
+      100% { transform: translate(calc(var(--shk, 2px) * -1), calc(var(--shk, 2px) * -1)) rotate(0.35deg); }
+    }
+
+    /* ОСНОВНОЕ */
+    .app {
+      position: fixed; inset: 0; z-index: 5;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none; transition: opacity 0.8s ease;
+    }
+    .app.visible { opacity: 1; pointer-events: auto; }
+
+    .topbar {
+      position: fixed; top: 14px; left: 50%; transform: translateX(-50%);
+      z-index: 15; display: flex; gap: 8px; align-items: center;
+      padding: 6px 12px; border-radius: 999px;
+      background: rgba(12, 12, 16, 0.72); border: 1px solid var(--line);
+      backdrop-filter: blur(12px); font-size: 11px; color: #d8d8e2;
+      font-variant-numeric: tabular-nums;
+    }
+    .pill-btn {
+      border: 1px solid rgba(255,255,255,0.24); background: rgba(255,255,255,0.09);
+      color: #fff; border-radius: 999px; padding: 6px 13px; font-size: 11px;
+      cursor: pointer; letter-spacing: 0.06em; text-transform: uppercase;
+      transition: transform 0.14s ease, background 0.2s ease, box-shadow 0.2s ease;
+    }
+    .pill-btn:active { transform: scale(0.93); }
+    .pill-btn.active { background: #fff; color: #050507; box-shadow: 0 0 18px rgba(255,255,255,0.45); }
+
+    .progress-bar {
+      position: fixed; right: 12px; top: 50%; transform: translateY(-50%);
+      display: flex; flex-direction: column; gap: 7px; z-index: 12;
+    }
+    .progress-bar span {
+      width: 3px; height: 18px; border-radius: 99px;
+      background: rgba(255,255,255,0.18); transition: all 0.35s ease;
+    }
+    .progress-bar span.active { background: #ffffff; height: 30px; box-shadow: 0 0 12px rgba(255,255,255,0.8); }
+    .progress-bar span.done { background: rgba(255,255,255,0.52); }
+
+    .stage {
+      position: relative; width: 100%; height: 100%;
+      max-width: 520px; padding: 56px 18px 86px; touch-action: none;
+    }
+
+    .card {
+      position: absolute; inset: 56px 18px 86px;
+      border-radius: 28px; border: 1px solid var(--line);
+      background: linear-gradient(165deg, rgba(24, 24, 32, 0.88), rgba(8, 8, 12, 0.95));
+      backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
+      box-shadow: 0 30px 90px rgba(0,0,0,0.82), inset 0 1px 0 rgba(255,255,255,0.16);
+      padding: 28px 22px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      text-align: center;
+      opacity: 0; transform: translate3d(0, 48px, 0) scale(0.97);
+      pointer-events: none;
+      transition: transform 0.42s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.35s ease;
+      overflow-y: auto;
+    }
+    .card.active { opacity: 1; transform: translate3d(0, 0, 0) scale(1); pointer-events: auto; }
+    .card.prev { opacity: 0; transform: translate3d(0, -48px, 0) scale(0.97); }
+    .card.light-accent {
+      background: linear-gradient(165deg, rgba(242, 242, 248, 0.95), rgba(198, 198, 212, 0.93));
+      color: #09090d; border-color: rgba(255,255,255,0.82);
+    }
+
+    .kicker { font-size: 11px; text-transform: uppercase; letter-spacing: 0.2em; color: var(--muted); margin-bottom: 10px; }
+    .card.light-accent .kicker { color: #3d3d4a; }
+
+    .title {
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(24px, 6.2vw, 35px); line-height: 1.16;
+      margin: 0 0 14px;
+      background: linear-gradient(120deg, #ffffff 0%, #b4b4c6 48%, #ffffff 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      animation: shineText 5.5s linear infinite;
+    }
+    .card.light-accent .title {
+      background: linear-gradient(120deg, #09090d 0%, #4e4e5e 50%, #09090d 100%);
+      background-size: 200% auto; -webkit-background-clip: text; background-clip: text; color: transparent;
+    }
+    @keyframes shineText { to { background-position: 200% center; } }
+
+    .body-text {
+      font-size: 15px; line-height: 1.72; margin: 0 0 14px;
+      white-space: pre-line; max-width: 40ch; color: #e6e6ee;
+    }
+    .card.light-accent .body-text { color: #191922; }
+
+    .promises { width: 100%; max-width: 390px; display: flex; flex-direction: column; gap: 9px; margin-top: 6px; }
+    .promise-card {
+      padding: 13px 15px; border-radius: 16px; cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.2); background: rgba(255,255,255,0.07);
+      font-size: 13.5px; line-height: 1.5; transition: all 0.25s ease;
+    }
+    .promise-card.open { background: rgba(255,255,255,0.18); border-color: rgba(255,255,255,0.52); transform: scale(1.01); }
+
+    .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 6px; max-width: 420px; }
+    .quote-chip {
+      font-size: 12.5px; padding: 8px 13px; border-radius: 14px;
+      background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.18);
+      color: #f4f4f6; cursor: pointer; transition: transform 0.14s ease;
+    }
+    .quote-chip:active { transform: scale(0.93); }
+    .card.light-accent .quote-chip { background: rgba(9,9,13,0.08); border-color: rgba(9,9,13,0.18); color: #0e0e14; }
+
+    /* Финальное собирающееся сердце */
+    .split-heart-wrap {
+      position: relative; width: 148px; height: 136px; margin: 8px auto 12px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .half {
+      position: absolute; inset: 0; transition: transform 0.65s cubic-bezier(0.2, 1.1, 0.3, 1), filter 0.4s ease;
+      filter: drop-shadow(0 0 14px rgba(255,255,255,0.35));
+    }
+    .half.left { transform: translateX(-18px) rotate(-8deg); clip-path: inset(0 50% 0 0); }
+    .half.right { transform: translateX(18px) rotate(8deg); clip-path: inset(0 0 0 50%); }
+    .split-heart-wrap.merged .half.left { transform: translateX(0) rotate(0deg); filter: drop-shadow(0 0 34px rgba(255,255,255,0.9)); }
+    .split-heart-wrap.merged .half.right { transform: translateX(0) rotate(0deg); filter: drop-shadow(0 0 34px rgba(255,255,255,0.9)); }
+
+    .secret-note {
+      max-height: 0; overflow: hidden; opacity: 0;
+      transition: max-height 0.6s ease, opacity 0.6s ease;
+      font-size: 14.5px; line-height: 1.7; color: #ffffff;
+    }
+    .secret-note.show { max-height: 220px; opacity: 1; margin-top: 8px; }
+
+    .mini-row { margin-top: 14px; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
+    .toast {
+      position: fixed; bottom: 72px; left: 50%; transform: translateX(-50%);
+      z-index: 30; padding: 7px 14px; border-radius: 999px;
+      background: #fff; color: #050507; font-size: 12px; font-weight: 600;
+      opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+    }
+    .toast.show { opacity: 1; }
+
+    .lang-search {
+      width: 100%; max-width: 360px; padding: 10px 13px; border-radius: 12px;
+      border: 1px solid var(--line); background: rgba(255,255,255,0.07);
+      color: #fff; font-size: 13px; margin: 4px 0 10px; outline: none; text-align: center; user-select: text;
+    }
+    .lang-box {
+      width: 100%; max-height: 220px; overflow-y: auto; border-radius: 16px; border: 1px solid var(--line);
+      padding: 9px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; background: rgba(0,0,0,0.28);
+    }
+    .lang-item { font-size: 12px; padding: 7px 8px; border-radius: 10px; background: rgba(255,255,255,0.06); text-align: left; }
+    .lang-item b { display: block; font-size: 10px; color: var(--muted); text-transform: uppercase; }
+
+    .swipe-hud {
+      position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%);
+      z-index: 12; display: flex; flex-direction: column; align-items: center; gap: 4px;
+      cursor: pointer; color: #c8c8d4; font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase;
+    }
+    .arrow-up { font-size: 16px; animation: bounceUp 1.6s ease-in-out infinite; }
+    @keyframes bounceUp { 0%,100% { transform: translateY(0); opacity: 0.65; } 50% { transform: translateY(-6px); opacity: 1; } }
+
+    body.call-pulse .ambient { animation: callBreath 3s ease-in-out infinite; }
+    @keyframes callBreath { 0%,100% { filter: brightness(0.92); transform: scale(1); } 50% { filter: brightness(1.42); transform: scale(1.06); } }
+  </style>
+</head>
+<body>
+  <div class="ambient"></div>
+  <canvas id="fx"></canvas>
+  <div class="flash" id="flash"></div>
+  <div class="toast" id="toast">скопировано</div>
+
+  <!-- ИНТРО -->
+  <section class="intro" id="intro">
+    <div class="intro-kicker" id="daysTop">с 6 декабря</div>
+    <div class="hold-wrap" id="holdWrap">
+      <div class="ring"></div>
+      <div class="ring r2"></div>
+      <svg class="hold-progress" viewBox="0 0 220 220">
+        <circle cx="110" cy="110" r="108" id="progCircle" />
+      </svg>
+      <div class="heart-btn" id="heartBtn">
+        <svg viewBox="0 0 100 92">
+          <path id="heartPath" d="M50 86C50 86 6 58 6 28C6 12 18 2 31 2C40 2 47 7 50 14C53 7 60 2 69 2C82 2 94 12 94 28C94 58 50 86 50 86Z"
+                fill="#ffffff" stroke="#ffffff" stroke-width="2.2"/>
+        </svg>
+      </div>
+    </div>
+    <div class="intro-hint">зажми сердце на 5 секунд</div>
+    <div class="intro-sub" id="holdStatus">стрелы летят в центр · 0.0с / 5.0с</div>
+  </section>
+
+  <!-- ОСНОВНОЕ -->
+  <main class="app" id="app">
+    <div class="topbar">
+      <span id="liveTimer">00д 00:00:00</span>
+      <button class="pill-btn" id="pulseBtn" type="button">вайб звонка</button>
+    </div>
+    <div class="progress-bar" id="progressBar"></div>
+    <div class="stage" id="stage"></div>
+    <div class="swipe-hud" id="swipeHud">
+      <div class="arrow-up">↑</div>
+      <span id="hudText">свайп вверх</span>
+    </div>
+  </main>
+
+  <script>
+    const PROMISES = [
+      ["обещание 01 · нажми", "я останусь рядом даже когда оба молчим и на душе тяжело."],
+      ["обещание 02 · нажми", "буду сидеть с тобой пока не уснёшь, даже если глаза уже закрываются."],
+      ["обещание 03 · нажми", "всё что у меня есть сейчас это внимание, тепло и честность к тебе."]
+    ];
+
+    const START = new Date(2026, 11, 6, 0, 0, 0);
+    const daysTop = document.getElementById("daysTop");
+    const liveTimer = document.getElementById("liveTimer");
+
+    function pluralDays(n) {
+      const m10 = n % 10, m100 = n % 100;
+      if (m10 === 1 && m100 !== 11) return n + " день";
+      if (m10 >= 2 && m10 <= 4 && (m100 < 10 || m100 >= 20)) return n + " дня";
+      return n + " дней";
+    }
+    function updateClock() {
+      const diff = Math.max(0, new Date() - START);
+      const d = Math.floor(diff / 86400000);
+      const h = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, "0");
+      const m = String(Math.floor((diff % 3600000) / 60000)).padStart(2, "0");
+      const s = String(Math.floor((diff % 60000) / 1000)).padStart(2, "0");
+      daysTop.textContent = "с 6 декабря · " + pluralDays(Math.max(1, d));
+      liveTimer.textContent = `${d}д ${h}:${m}:${s}`;
+    }
+    updateClock(); setInterval(updateClock, 1000);
+
+    const LANGS = [
+      ["Русский", "Я тебя люблю"], ["Українська", "Я тебе кохаю"], ["English", "I love you"],
+      ["Español", "Te amo"], ["Français", "Je t'aime"], ["Deutsch", "Ich liebe dich"],
+      ["Italiano", "Ti amo"], ["Português", "Eu te amo"], ["日本語", "愛してる"],
+      ["한국어", "사랑해"], ["中文", "我爱你"], ["العربية", "أحبك"], ["עברית", "אני אוהב אותך"],
+      ["Türkçe", "Seni seviyorum"], ["Polski", "Kocham cię"], ["Čeština", "Miluji tě"],
+      ["Nederlands", "Ik hou van je"], ["Svenska", "Jag älskar dig"], ["Norsk", "Jeg elsker deg"],
+      ["Dansk", "Jeg elsker dig"], ["Suomi", "Rakastan sinua"], ["Ελληνικά", "Σ' αγαπώ"],
+      ["Română", "Te iubesc"], ["Magyar", "Szeretlek"], ["Български", "Обичам те"]
+    ];
+
+    const CARDS = [
+      {
+        light: false, kicker: "старт", title: "я сделал для тебя небольшой сюрприз",
+        body: "просто так, от души.\n\nлистай вверх, тут про нас, про первый день и про то как мне повезло тебя встретить.\n\nДа, у меня нет денег и я не могу дарить дорогие подарки, но я стараюсь давать всё, что могу.",
+        hearts: "🖤  🤍  🖤"
+      },
+      {
+        light: true, kicker: "первый день", title: "не хотел оставлять одну",
+        body: "в первый день знакомства я ради тебя сбил режим.\n\nты хотела ещё играть и отправляла спать, меня уже вырубало, но я всё равно досидел с тобой до конца, просто не мог оставить тебя одну.",
+        hearts: "🤍  🖤  🤍"
+      },
+      {
+        light: false, kicker: "ночные звонки", title: "9+ часов подряд",
+        body: "мы привыкли проводить ночи в звонке по 9 часов и больше.\n\nпоследние три дня почти не выходили, вчера пару часов и молча. я понимаю, что тебе грустно, и мне правда спокойно даже в тишине рядом с тобой.",
+        hearts: "🖤  🤍  🖤"
+      },
+      {
+        light: true, kicker: "внутряки", title: "То что у нас особенное",
+        chips: ["«фю»", "«мур» / «гав»", "«не извиняйся»", "спать по 4 часа", "спать по 15 часов", "лучший инет украины / села из Израиля"],
+        counter: true
+      },
+      {
+        light: false, kicker: "три вещи", title: "нажми на каждую",
+        promises: true
+      },
+      {
+        light: true, kicker: "в три ночи", title: "тихие слова",
+        typewriter: "мне не нужно громких слов, чтобы чувствовать тебя. даже когда ты сонная и пишешь лесенкой, для меня это самый родной вайб на свете."
+      },
+      {
+        light: false, kicker: "на разных языках", title: "я тебя люблю",
+        body: "найди свой в поиске ниже.", isLangs: true
+      },
+      {
+        light: true, kicker: "финал", title: "собери сердце",
+        body: "нажми на половинки, чтобы они сошлись.",
+        finaleHeart: true
+      }
+    ];
+
+    const canvas = document.getElementById("fx"), ctx = canvas.getContext("2d");
+    let particles = [], arrows = [], arrowTimer = 0;
+
+    const resize = () => {
+      canvas.width = innerWidth; canvas.height = innerHeight;
+      particles = Array.from({ length: 85 }, (_, i) => ({
+        x: Math.random() * canvas.width, y: Math.random() * canvas.height,
+        r: i % 5 === 0 ? 5.5 + Math.random() * 4 : 0.9 + Math.random() * 2.1,
+        vy: i % 5 === 0 ? -(0.4 + Math.random() * 0.5) : (0.45 + Math.random() * 0.95),
+        vx: (Math.random() - 0.5) * 0.35,
+        a: i % 5 === 0 ? 0.25 + Math.random() * 0.3 : 0.25 + Math.random() * 0.55,
+        heart: i % 5 === 0
+      }));
+    };
+
+    function spawnArrow(intensity) {
+      const cx = canvas.width / 2, cy = canvas.height / 2;
+      const angle = Math.random() * Math.PI * 2;
+      const dist = Math.max(canvas.width, canvas.height) * 0.62;
+      arrows.push({
+        x: cx + Math.cos(angle) * dist, y: cy + Math.sin(angle) * dist,
+        tx: cx + (Math.random() - 0.5) * 26, ty: cy + (Math.random() - 0.5) * 26,
+        speed: 14 + intensity * 18, white: Math.random() > 0.45, stuck: false, life: 1
+      });
+    }
+
+    function burstHearts(count = 28, originX = canvas.width / 2, originY = canvas.height / 2) {
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + Math.random() * 0.25;
+        particles.push({
+          x: originX, y: originY, r: 7 + Math.random() * 5,
+          vx: Math.cos(a) * (2.6 + Math.random() * 4.4),
+          vy: Math.sin(a) * (2.6 + Math.random() * 4.4) - 1.4,
+          a: 0.95, heart: true, burst: true
+        });
+      }
+    }
+
+    function drawMiniHeart(x, y, s, a) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(s / 10, s / 10);
+      ctx.beginPath(); ctx.moveTo(0, 3);
+      ctx.bezierCurveTo(-5, -3, -10, 1, 0, 9); ctx.bezierCurveTo(10, 1, 5, -3, 0, 3);
+      ctx.fillStyle = `rgba(255,255,255,${a})`; ctx.fill(); ctx.restore();
+    }
+
+    let audioCtx = null;
+    function tickPulse(intensity) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = "triangle"; o.frequency.value = 60 + intensity * 160;
+        g.gain.setValueAtTime(0.03 + intensity * 0.05, audioCtx.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.07);
+        o.connect(g); g.connect(audioCtx.destination); o.start(); o.stop(audioCtx.currentTime + 0.08);
+      } catch (_) {}
+    }
+
+    // ИНТРО: 5 секунд
+    const intro = document.getElementById("intro"), app = document.getElementById("app");
+    const holdWrap = document.getElementById("holdWrap"), heartBtn = document.getElementById("heartBtn");
+    const heartPath = document.getElementById("heartPath"), progCircle = document.getElementById("progCircle");
+    const holdStatus = document.getElementById("holdStatus"), flash = document.getElementById("flash");
+
+    let holding = false, holdProgress = 0, rafHold = null, unlocked = false;
+    let strobePhase = 0, lastPulseStep = -1, lastTs = 0;
+    const HOLD_TIME = 5000;
+
+    function updateHold(ts) {
+      if (!lastTs) lastTs = ts;
+      const dt = ts - lastTs; lastTs = ts;
+
+      if (holding && !unlocked) {
+        holdProgress = Math.min(1, holdProgress + dt / HOLD_TIME);
+        const speed = 0.002 + Math.pow(holdProgress, 2.5) * 0.055;
+        strobePhase += dt * speed;
+        const isWhite = Math.sin(strobePhase * Math.PI) > 0;
+
+        heartPath.setAttribute("fill", isWhite ? "#ffffff" : "#09090d");
+        heartPath.setAttribute("stroke", isWhite ? "#09090d" : "#ffffff");
+        intro.style.background = isWhite && holdProgress > 0.78 ? `rgba(255,255,255,${(holdProgress - 0.78) * 0.5})` : "transparent";
+
+        const scale = 1 + holdProgress * 0.45 + (isWhite ? 0.06 : -0.03);
+        const shk = (1.2 + holdProgress * 12).toFixed(1) + "px";
+        document.body.classList.add("shaking");
+        document.body.style.setProperty("--shk", shk);
+        heartBtn.style.transform = `scale(${scale})`;
+        heartBtn.style.filter = `drop-shadow(0 0 ${20 + holdProgress * 70}px rgba(255,255,255,${0.4 + holdProgress * 0.6}))`;
+        progCircle.style.strokeDashoffset = String(678 * (1 - holdProgress));
+
+        holdStatus.textContent = `стрелы летят в центр · ${(holdProgress * 5).toFixed(1)}с / 5.0с`;
+
+        arrowTimer += dt;
+        if (arrowTimer >= Math.max(45, 280 - holdProgress * 230)) { arrowTimer = 0; spawnArrow(holdProgress); }
+
+        const step = Math.floor(strobePhase);
+        if (step !== lastPulseStep) {
+          lastPulseStep = step; tickPulse(holdProgress);
+          if (navigator.vibrate && holdProgress > 0.4) navigator.vibrate(14);
+        }
+
+        if (holdProgress >= 1) {
+          unlocked = true; intro.style.background = "transparent"; document.body.classList.remove("shaking");
+          burstHearts(40);
+          if (navigator.vibrate) navigator.vibrate([50, 30, 90]);
+          flash.classList.add("show");
+          setTimeout(() => { intro.classList.add("hidden"); app.classList.add("visible"); }, 380);
+          setTimeout(() => { flash.classList.remove("show"); }, 850);
+          return;
+        }
+        rafHold = requestAnimationFrame(updateHold);
+      } else if (!unlocked) {
+        holdProgress = Math.max(0, holdProgress - dt / 700);
+        intro.style.background = "transparent"; document.body.classList.remove("shaking");
+        heartPath.setAttribute("fill", "#ffffff"); heartPath.setAttribute("stroke", "#ffffff");
+        heartBtn.style.transform = `scale(${1 + holdProgress * 0.2})`;
+        progCircle.style.strokeDashoffset = String(678 * (1 - holdProgress));
+        holdStatus.textContent = `стрелы летят в центр · ${(holdProgress * 5).toFixed(1)}с / 5.0с`;
+        if (holdProgress > 0) rafHold = requestAnimationFrame(updateHold);
+        else lastTs = 0;
+      }
+    }
+
+    holdWrap.addEventListener("pointerdown", (e) => {
+      if (unlocked) return; e.preventDefault(); holding = true; lastTs = 0;
+      cancelAnimationFrame(rafHold); rafHold = requestAnimationFrame(updateHold);
+    });
+    const releaseHold = () => { holding = false; };
+    addEventListener("pointerup", releaseHold); addEventListener("pointercancel", releaseHold);
+
+    const pulseBtn = document.getElementById("pulseBtn");
+    pulseBtn.addEventListener("click", () => { document.body.classList.toggle("call-pulse"); pulseBtn.classList.toggle("active"); });
+    const toast = document.getElementById("toast");
+    const showToast = (msg) => { toast.textContent = msg; toast.classList.add("show"); setTimeout(() => toast.classList.remove("show"), 1300); };
+
+    const stage = document.getElementById("stage"), progressBar = document.getElementById("progressBar");
+    const swipeHud = document.getElementById("swipeHud"), hudText = document.getElementById("hudText");
+    let idx = 0, startY = 0, dy = 0, dragging = false, zooCount = 0, typedDone = false;
+
+    const cardEls = CARDS.map((c) => {
+      const el = document.createElement("article");
+      el.className = "card" + (c.light ? " light-accent" : "");
+      const k = document.createElement("div"); k.className = "kicker"; k.textContent = c.kicker;
+      const t = document.createElement("h2"); t.className = "title"; t.textContent = c.title;
+      el.append(k, t);
+
+      if (c.body) { const b = document.createElement("p"); b.className = "body-text"; b.textContent = c.body; el.append(b); }
+      if (c.typewriter) { const b = document.createElement("p"); b.className = "body-text"; b.dataset.typewriter = c.typewriter; el.append(b); }
+
+      if (c.promises) {
+        const wrap = document.createElement("div"); wrap.className = "promises";
+        PROMISES.forEach(([head, secret]) => {
+          const item = document.createElement("div"); item.className = "promise-card"; item.textContent = head;
+          item.addEventListener("click", () => {
+            item.classList.toggle("open");
+            item.textContent = item.classList.contains("open") ? secret : head;
+            burstHearts(10);
+          });
+          wrap.append(item);
+        });
+        el.append(wrap);
+      }
+
+      if (c.chips) {
+        const wrap = document.createElement("div"); wrap.className = "chips";
+        c.chips.forEach(txt => {
+          const chip = document.createElement("div"); chip.className = "quote-chip"; chip.textContent = txt;
+          chip.addEventListener("click", () => { navigator.clipboard?.writeText(txt).catch(() => {}); showToast("скопировано: " + txt); });
+          wrap.append(chip);
+        });
+        el.append(wrap);
+      }
+
+      if (c.counter) {
+        const row = document.createElement("div"); row.className = "mini-row";
+        const btn = document.createElement("button"); btn.type = "button"; btn.className = "pill-btn"; btn.textContent = "мур / гав счётчик: 0";
+        btn.addEventListener("click", () => { zooCount++; btn.textContent = `мур / гав счётчик: ${zooCount}`; tickPulse(0.35); burstHearts(8); });
+        row.append(btn); el.append(row);
+      }
+
+      if (c.isLangs) {
+        const input = document.createElement("input"); input.className = "lang-search"; input.placeholder = "поиск языка...";
+        const box = document.createElement("div"); box.className = "lang-box";
+        const draw = (q = "") => {
+          const n = q.trim().toLowerCase(); box.innerHTML = "";
+          LANGS.filter(([l, p]) => !n || l.toLowerCase().includes(n) || p.toLowerCase().includes(n))
+            .forEach(([l, p]) => { const item = document.createElement("div"); item.className = "lang-item"; item.innerHTML = "<b>" + l + "</b>" + p; box.append(item); });
+        };
+        input.addEventListener("input", () => draw(input.value)); draw(); el.append(input, box);
+      }
+
+      if (c.finaleHeart) {
+        const wrap = document.createElement("div"); wrap.className = "split-heart-wrap";
+        const svgMarkup = `<svg viewBox="0 0 100 92"><path d="M50 86C50 86 6 58 6 28C6 12 18 2 31 2C40 2 47 7 50 14C53 7 60 2 69 2C82 2 94 12 94 28C94 58 50 86 50 86Z" fill="#0b0b0f" stroke="#0b0b0f" stroke-width="2.4"/></svg>`;
+        const left = document.createElement("div"); left.className = "half left"; left.innerHTML = svgMarkup;
+        const right = document.createElement("div"); right.className = "half right"; right.innerHTML = svgMarkup;
+        wrap.append(left, right);
+
+        const note = document.createElement("div"); note.className = "secret-note";
+        note.textContent = "я тебя очень люблю, Аришка. надеюсь, мы никогда не разойдёмся, и даже самые тяжёлые дни мы переживём вместе.";
+
+        wrap.addEventListener("click", (e) => {
+          wrap.classList.toggle("merged");
+          const merged = wrap.classList.contains("merged");
+          note.classList.toggle("show", merged);
+          if (merged) {
+            burstHearts(36, e.clientX, e.clientY);
+            tickPulse(0.75);
+            if (navigator.vibrate) navigator.vibrate([30, 20, 60]);
+          }
+        });
+        el.append(wrap, note);
+      }
+
+      if (c.hearts) { const h = document.createElement("div"); h.className = "mini-row"; h.textContent = c.hearts; el.append(h); }
+      stage.append(el); return el;
+    });
+
+    function runTypewriter() {
+      const target = cardEls[idx]?.querySelector("[data-typewriter]");
+      if (!target || typedDone) return;
+      typedDone = true;
+      const full = target.dataset.typewriter;
+      target.textContent = "";
+      let i = 0;
+      const timer = setInterval(() => { target.textContent += full[i++]; if (i >= full.length) clearInterval(timer); }, 34);
+    }
+
+    function render() {
+      progressBar.innerHTML = "";
+      CARDS.forEach((_, i) => {
+        const s = document.createElement("span");
+        if (i < idx) s.className = "done"; if (i === idx) s.className = "active";
+        progressBar.append(s);
+      });
+      cardEls.forEach((el, i) => { el.classList.toggle("active", i === idx); el.classList.toggle("prev", i < idx); el.style.transform = ""; });
+      hudText.textContent = idx === CARDS.length - 1 ? "сначала" : "свайп вверх";
+      runTypewriter();
+    }
+    function go(n) { idx = (n + CARDS.length) % CARDS.length; render(); }
+    swipeHud.addEventListener("click", () => go(idx + 1));
+
+    // Более лёгкий и плавный свайп
+    stage.addEventListener("pointerdown", e => { if (e.target.closest("input, .lang-box, button, .quote-chip, .promise-card, .split-heart-wrap")) return; dragging = true; startY = e.clientY; dy = 0; });
+    stage.addEventListener("pointermove", e => {
+      if (!dragging) return;
+      dy = e.clientY - startY;
+      cardEls[idx].style.transition = "none";
+      cardEls[idx].style.transform = `translate3d(0, ${dy * 0.58}px, 0) scale(${1 - Math.min(0.04, Math.abs(dy)/2200)})`;
+    });
+    const endSwipe = () => {
+      if (!dragging) return; dragging = false; cardEls[idx].style.transition = "";
+      if (dy < -42 && idx < CARDS.length - 1) go(idx + 1);
+      else if (dy > 42 && idx > 0) go(idx - 1);
+      else render();
+      dy = 0;
+    };
+    stage.addEventListener("pointerup", endSwipe); stage.addEventListener("pointercancel", endSwipe);
+
+    let wheelLock = false;
+    addEventListener("wheel", (e) => {
+      if (!unlocked || wheelLock || e.target.closest(".lang-box")) return;
+      if (Math.abs(e.deltaY) < 20) return; wheelLock = true;
+      if (e.deltaY > 0 && idx < CARDS.length - 1) go(idx + 1); else if (e.deltaY < 0 && idx > 0) go(idx - 1);
+      setTimeout(() => wheelLock = false, 360);
+    }, { passive: true });
+
+    // Искры по тапу в любом месте экрана
+    addEventListener("pointerdown", (e) => {
+      if (!unlocked) return;
+      for (let i = 0; i < 6; i++) {
+        const a = (Math.PI * 2 * i) / 6 + Math.random() * 0.5;
+        particles.push({ x: e.clientX, y: e.clientY, r: 4.5, vx: Math.cos(a) * 2.2, vy: Math.sin(a) * 2.2, a: 0.9, heart: true, burst: true });
+      }
+    });
+
+    const tick = () => {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy;
+        if (p.burst) { p.a -= 0.018; if (p.a <= 0) { particles.splice(i, 1); continue; } }
+        else {
+          if (!p.heart && p.y > canvas.height + 6) { p.y = -6; p.x = Math.random() * canvas.width; }
+          if (p.heart && p.y < -16) { p.y = canvas.height + 16; p.x = Math.random() * canvas.width; }
+        }
+        if (p.heart) drawMiniHeart(p.x, p.y, p.r, p.a);
+        else { ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fillStyle = `rgba(255,255,255,${p.a})`; ctx.fill(); }
+      }
+
+      for (let i = arrows.length - 1; i >= 0; i--) {
+        const a = arrows[i];
+        const dx = a.tx - a.x, dy = a.ty - a.y, dist = Math.hypot(dx, dy);
+        const angle = Math.atan2(dy, dx);
+        if (!a.stuck) {
+          if (dist <= a.speed) { a.x = a.tx; a.y = a.ty; a.stuck = true; }
+          else { a.x += (dx / dist) * a.speed; a.y += (dy / dist) * a.speed; }
+        } else { a.life -= 0.035; if (a.life <= 0) { arrows.splice(i, 1); continue; } }
+        ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(angle); ctx.globalAlpha = Math.max(0, a.life);
+        const col = a.white ? "#ffffff" : "#0b0b0f";
+        const edge = a.white ? "#0b0b0f" : "#ffffff";
+        ctx.strokeStyle = edge; ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(12, 0); ctx.stroke();
+        ctx.strokeStyle = col; ctx.lineWidth = 2.2; ctx.beginPath(); ctx.moveTo(-34, 0); ctx.lineTo(12, 0); ctx.stroke();
+        ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(18, 0); ctx.lineTo(4, -7); ctx.lineTo(7, 0); ctx.lineTo(4, 7); ctx.closePath(); ctx.fill();
+        ctx.restore();
+      }
+      requestAnimationFrame(tick);
+    };
+    addEventListener("resize", resize); resize(); tick(); render();
+  </script>
+</body>
+</html>
