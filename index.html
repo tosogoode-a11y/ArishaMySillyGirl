@@ -210,18 +210,46 @@
     .quote-chip:active { transform: scale(0.93); }
     .card.light-accent .quote-chip { background: rgba(9,9,13,0.08); border-color: rgba(9,9,13,0.18); color: #0e0e14; }
 
+    /* ===== ИСПРАВЛЕННОЕ СЕРДЦЕ «СОБЕРИ СЕРДЦЕ» ===== */
     .final-arena {
       position: relative; width: 100%; max-width: 340px; height: 156px;
       margin: 6px auto 10px; touch-action: none;
     }
-    .final-half {
-      position: absolute; top: 50%; width: 76px; height: 124px; margin-top: -62px;
-      cursor: grab; touch-action: none;
-      filter: drop-shadow(0 6px 14px rgba(0,0,0,0.28));
-      transition: left 0.26s ease, top 0.26s ease;
+    .final-heart-slot {
+      position: absolute; left: 50%; top: 50%;
+      width: 128px; height: 118px;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      opacity: 0.28;
+      transition: opacity 0.45s ease;
     }
-    .final-half.dragging { transition: none; cursor: grabbing; }
-    .final-half.locked { pointer-events: none; filter: none; }
+    .final-half-roam {
+      position: fixed; left: 0; top: 0;
+      width: 64px; height: 118px;
+      z-index: 30;
+      pointer-events: none;
+      opacity: 0;
+      filter: drop-shadow(0 8px 16px rgba(0,0,0,0.22));
+      transition: left 0.42s cubic-bezier(0.2, 0.9, 0.3, 1), top 0.42s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.3s ease;
+      will-change: left, top;
+    }
+    .final-half-roam.visible { opacity: 1; pointer-events: auto; cursor: grab; touch-action: none; }
+    .final-half-roam.dragging { transition: none; cursor: grabbing; }
+    .final-half-roam.locked { pointer-events: none; filter: none; transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1), top 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+    .half-laugh {
+      position: absolute; bottom: 100%; left: 50%;
+      transform: translateX(-50%) translateY(-4px);
+      white-space: nowrap;
+      font-size: 11.5px; font-weight: 700;
+      padding: 4px 8px; border-radius: 999px;
+      background: #0b0b0f; color: #ffffff;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.25);
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+    .half-laugh.light-bubble { background: #ffffff; color: #0b0b0f; border: 1px solid rgba(11,11,15,0.2); }
+    .half-laugh.show { opacity: 1; transform: translateX(-50%) translateY(-8px); }
+
     .final-status { font-size: 12.5px; color: #3d3d4a; min-height: 18px; font-weight: 600; }
     .secret-note {
       max-height: 0; overflow: hidden; opacity: 0;
@@ -439,6 +467,20 @@
       <span id="hudText">свайп вверх</span>
     </div>
   </main>
+
+  <!-- Половинки сердца, которые бегают по всему экрану (без лиц) -->
+  <div class="final-half-roam" id="roamLeft">
+    <div class="half-laugh" id="laughLeft">хи-хи!</div>
+    <svg viewBox="0 0 50 92" width="64" height="118">
+      <path d="M50 86 C50 86 6 58 6 28 C6 12 18 2 31 2 C40 2 47 7 50 14 Z" fill="#0b0b0f" stroke="#0b0b0f" stroke-width="2"/>
+    </svg>
+  </div>
+  <div class="final-half-roam" id="roamRight">
+    <div class="half-laugh light-bubble" id="laughRight">не поймаешь!</div>
+    <svg viewBox="50 0 50 92" width="64" height="118">
+      <path d="M50 14 C53 7 60 2 69 2 C82 2 94 12 94 28 C94 58 50 86 50 86 Z" fill="#ffffff" stroke="#0b0b0f" stroke-width="2"/>
+    </svg>
+  </div>
 
   <!-- Системное окно сбоя -->
   <div class="sys-overlay" id="sysOverlay">
@@ -771,7 +813,7 @@
     const hudArrow = document.getElementById("hudArrow");
     let idx = 0, startY = 0, dy = 0, dragging = false, typedDone = false;
     let dcStarted = false, dcStopped = false;
-    let finalStarted = false, canDragFinal = false, leftDone = false, rightDone = false;
+    let finalStarted = false, finalMerged = false, roamTimer = null;
     let systemTriggered = false;
 
     const cardEls = CARDS.map((c) => {
@@ -834,13 +876,16 @@
         input.addEventListener("input", () => draw(input.value)); draw(); el.append(input, box);
       }
       if (c.finaleHeart) {
-        const status = document.createElement("div"); status.className = "final-status"; status.id = "finalStatus"; status.textContent = "половинки убегают...";
+        const status = document.createElement("div"); status.className = "final-status"; status.id = "finalStatus"; status.textContent = "половинки убегают и смеются...";
         const arena = document.createElement("div"); arena.className = "final-arena"; arena.id = "finalArena";
-        const left = document.createElement("div"); left.className = "final-half"; left.id = "finalLeft"; left.style.left = "14%";
-        left.innerHTML = `<svg viewBox="0 0 60 110" width="76" height="124"><path d="M60 104 C60 104 6 70 6 35 C6 17 20 7 35 7 C48 7 56 15 60 24 Z" fill="#0b0b0f"/></svg>`;
-        const right = document.createElement("div"); right.className = "final-half"; right.id = "finalRight"; right.style.left = "64%";
-        right.innerHTML = `<svg viewBox="0 0 60 110" width="76" height="124"><path d="M0 104 C0 104 54 70 54 35 C54 17 40 7 25 7 C12 7 4 15 0 24 Z" fill="#ffffff" stroke="#0b0b0f" stroke-width="2.5"/></svg>`;
-        arena.append(left, right);
+        arena.innerHTML = `
+          <div class="final-heart-slot" id="finalHeartSlot">
+            <svg viewBox="0 0 100 92" width="128" height="118">
+              <path d="M50 86C50 86 6 58 6 28C6 12 18 2 31 2C40 2 47 7 50 14C53 7 60 2 69 2C82 2 94 12 94 28C94 58 50 86 50 86Z"
+                    fill="none" stroke="#181820" stroke-width="2" stroke-dasharray="5 5"/>
+            </svg>
+          </div>
+        `;
         const note = document.createElement("div"); note.className = "secret-note"; note.id = "finalNote";
         note.textContent = "даже через сложности и проблемы это сердце всё равно сходится в одно. и когда это случается, отпускать уже никогда не хочется.";
         el.append(status, arena, note);
@@ -924,75 +969,128 @@
       });
     }
 
-    function initFinaleHeart() {
-      if (finalStarted) return;
-      finalStarted = true;
-      const arena = document.getElementById("finalArena");
-      const left = document.getElementById("finalLeft");
-      const right = document.getElementById("finalRight");
+    const roamLeft = document.getElementById("roamLeft");
+    const roamRight = document.getElementById("roamRight");
+    const laughLeft = document.getElementById("laughLeft");
+    const laughRight = document.getElementById("laughRight");
+    const LEFT_JOKES = ["хи-хи!", "мимо", "не-а", "медленно", "ага щас"];
+    const RIGHT_JOKES = ["не поймаешь!", "ой хаха", "далеко", "мимо", "ну почти"];
+
+    function getTargetCoords() {
+      const slot = document.getElementById("finalHeartSlot");
+      const r = slot.getBoundingClientRect();
+      return {
+        lx: r.left,
+        rx: r.left + 64,
+        y: r.top
+      };
+    }
+
+    function hideRoamingHalves() {
+      clearInterval(roamTimer);
+      roamLeft.classList.remove("visible");
+      roamRight.classList.remove("visible");
+    }
+
+    function lockHeartTogether() {
+      if (finalMerged) return;
+      finalMerged = true;
+      clearInterval(roamTimer);
+      laughLeft.classList.remove("show");
+      laughRight.classList.remove("show");
+
+      const { lx, rx, y } = getTargetCoords();
+      roamLeft.classList.add("locked");
+      roamRight.classList.add("locked");
+      roamLeft.style.left = lx + "px";
+      roamLeft.style.top = y + "px";
+      roamRight.style.left = rx + "px";
+      roamRight.style.top = y + "px";
+
+      const slot = document.getElementById("finalHeartSlot");
+      if (slot) slot.style.opacity = "0";
       const status = document.getElementById("finalStatus");
       const note = document.getElementById("finalNote");
-      if (!arena || !left || !right) return;
+      if (status) status.textContent = "сами решили. сошлись.";
+      note?.classList.add("show");
+      burstHearts(36);
+      showToast("навсегда");
+    }
 
-      let dodgeCount = 0;
-      const evade = () => {
-        if (canDragFinal || dodgeCount >= 3) return;
-        dodgeCount++;
-        left.style.left = (4 + Math.random() * 14) + "%";
-        right.style.left = (66 + Math.random() * 12) + "%";
-        if (status) status.textContent = dodgeCount < 3 ? "ещё чуть-чуть, не отпускай..." : "ладно, сдаёмся — тяни половинки в центр";
-        if (dodgeCount >= 3) canDragFinal = true;
-      };
-      left.addEventListener("pointerenter", evade);
-      right.addEventListener("pointerenter", evade);
+    function initFinaleHeart() {
+      roamLeft.classList.add("visible");
+      roamRight.classList.add("visible");
 
-      const bindDrag = (el) => {
-        let active = false;
-        el.addEventListener("pointerdown", (e) => {
-          if (!canDragFinal) evade();
-          if (!canDragFinal) return;
-          e.stopPropagation();
-          active = true;
-          el.classList.add("dragging");
-          el.setPointerCapture?.(e.pointerId);
-        });
-        el.addEventListener("pointermove", (e) => {
-          if (!active) return;
-          const r = arena.getBoundingClientRect();
-          const x = Math.min(r.width - el.offsetWidth, Math.max(0, e.clientX - r.left - el.offsetWidth / 2));
-          el.style.left = (x / r.width * 100) + "%";
-          checkMerge();
-        });
-        const finish = () => {
-          if (!active) return;
-          active = false;
-          el.classList.remove("dragging");
-          checkMerge();
-        };
-        el.addEventListener("pointerup", finish);
-        el.addEventListener("pointercancel", finish);
+      if (finalMerged) {
+        const { lx, rx, y } = getTargetCoords();
+        roamLeft.style.left = lx + "px";
+        roamLeft.style.top = y + "px";
+        roamRight.style.left = rx + "px";
+        roamRight.style.top = y + "px";
+        return;
+      }
 
-        function checkMerge() {
-          if (leftDone && rightDone) return;
-          const lRect = left.getBoundingClientRect();
-          const rRect = right.getBoundingClientRect();
-          if (Math.abs((lRect.left + lRect.width) - rRect.left) < 28) {
-            leftDone = rightDone = true;
-            const centerPct = 38;
-            left.style.left = centerPct + "%";
-            right.style.left = (centerPct + 16) + "%";
-            left.classList.add("locked");
-            right.classList.add("locked");
-            if (status) status.textContent = "сошлись.";
-            note?.classList.add("show");
-            burstHearts(36);
-            showToast("навсегда");
-          }
+      if (finalStarted) return;
+      finalStarted = true;
+
+      const status = document.getElementById("finalStatus");
+      let hops = 0;
+
+      const jumpRandom = () => {
+        if (finalMerged) return;
+        const padX = 24, padTop = 78, padBottom = 110;
+        const maxX = Math.max(padX + 10, innerWidth - 64 - padX);
+        const maxY = Math.max(padTop + 10, innerHeight - 118 - padBottom);
+
+        const lx = padX + Math.random() * (maxX - padX);
+        const ly = padTop + Math.random() * (maxY - padTop);
+        const rx = padX + Math.random() * (maxX - padX);
+        const ry = padTop + Math.random() * (maxY - padTop);
+
+        roamLeft.style.left = lx + "px";
+        roamLeft.style.top = ly + "px";
+        roamRight.style.left = rx + "px";
+        roamRight.style.top = ry + "px";
+
+        laughLeft.textContent = LEFT_JOKES[hops % LEFT_JOKES.length];
+        laughRight.textContent = RIGHT_JOKES[hops % RIGHT_JOKES.length];
+        laughLeft.classList.add("show");
+        laughRight.classList.add("show");
+        setTimeout(() => {
+          laughLeft.classList.remove("show");
+          laughRight.classList.remove("show");
+        }, 620);
+
+        hops++;
+        if (hops >= 6) {
+          clearInterval(roamTimer);
+          if (status) status.textContent = "ладно, хватит бегать...";
+          setTimeout(lockHeartTogether, 700);
         }
       };
-      bindDrag(left);
-      bindDrag(right);
+
+      jumpRandom();
+      roamTimer = setInterval(jumpRandom, 920);
+
+      // Если тапнуть по половинке, она дразнится и отскакивает дальше, пока не устанет
+      const teaseOnTap = (e) => {
+        if (finalMerged) return;
+        e.stopPropagation();
+        jumpRandom();
+      };
+      roamLeft.addEventListener("pointerdown", teaseOnTap);
+      roamRight.addEventListener("pointerdown", teaseOnTap);
     }
+
+    addEventListener("resize", () => {
+      if (finalMerged && idx === cardEls.length - 1 && !systemTriggered) {
+        const { lx, rx, y } = getTargetCoords();
+        roamLeft.style.left = lx + "px";
+        roamLeft.style.top = y + "px";
+        roamRight.style.left = rx + "px";
+        roamRight.style.top = y + "px";
+      }
+    });
 
     function showCard(nextIdx) {
       if (nextIdx < 0) nextIdx = 0;
@@ -1008,6 +1106,7 @@
       if (cfg.dcGame) initDcGame();
       if (cfg.typewriter) runTypewriter(cardEls[idx]);
       if (cfg.finaleHeart) initFinaleHeart();
+      else hideRoamingHalves();
     }
 
     showCard(0);
@@ -1033,6 +1132,7 @@
     function openSystemAlert() {
       if (systemTriggered) return;
       systemTriggered = true;
+      hideRoamingHalves();
       sysOverlay.classList.add("show");
       tickPulse(0.6);
     }
