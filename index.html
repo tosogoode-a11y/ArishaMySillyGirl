@@ -86,6 +86,56 @@
     text-transform: uppercase;
   }
 
+  /* Стартовый экран с сердечком */
+  .intro-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 120;
+    background: #0e0e11;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    transition: opacity 0.45s ease, transform 0.45s ease;
+  }
+  .intro-gate.done {
+    opacity: 0;
+    transform: scale(1.06);
+    pointer-events: none;
+  }
+  .intro-heart-btn {
+    width: 112px;
+    height: 112px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,0.18);
+    background: #16161c;
+    color: #fff;
+    font-size: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    position: relative;
+    box-shadow: 0 0 40px rgba(255,255,255,0.08);
+    transition: transform 0.15s ease;
+  }
+  .intro-heart-btn:active { transform: scale(0.93); }
+  .intro-ring {
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    border: 2px solid rgba(255,255,255,0.55);
+    clip-path: inset(0 0 calc(100% - var(--p, 0%)) 0);
+    pointer-events: none;
+  }
+  .intro-label {
+    font-size: 12px;
+    letter-spacing: 2.2px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.72);
+  }
+
   .deck {
     position: relative;
     width: min(92vw, 410px);
@@ -172,12 +222,12 @@
     font-size: 11px;
     letter-spacing: 2px;
     text-transform: uppercase;
-    color: rgba(255,255,255,0.65);
+    color: rgba(255,255,255,0.72);
     cursor: pointer;
-    z-index: 40;
+    z-index: 60;
     background: none;
     border: none;
-    padding: 6px 14px;
+    padding: 8px 16px;
   }
   .nav-hint:active { transform: translateX(-50%) scale(0.95); }
 
@@ -560,6 +610,15 @@
   <span class="top-pill">ВАЙБ ЗВОНКА</span>
 </div>
 
+<!-- Стартовое сердечко -->
+<div class="intro-gate" id="introGate">
+  <button class="intro-heart-btn" id="introHeartBtn" aria-label="Открыть">
+    <span class="intro-ring" id="introRing"></span>
+    🖤
+  </button>
+  <div class="intro-label" id="introLabel">зажми или нажми сердечко</div>
+</div>
+
 <svg id="crack-overlay" viewBox="0 0 100 100" preserveAspectRatio="none">
   <g stroke="rgba(255,255,255,0.9)" stroke-width="0.45" fill="none">
     <path d="M50 50 L44 38 L32 30 L12 18 M44 38 L38 22 L40 0" />
@@ -735,11 +794,49 @@
     liveCounter.textContent = `${d}д ${h}:${m}:${s}`;
   }, 1000);
 
+  // Стартовое сердечко
+  const introGate = document.getElementById('introGate');
+  const introHeartBtn = document.getElementById('introHeartBtn');
+  const introRing = document.getElementById('introRing');
+  let introProgress = 0;
+  let introHold = null;
+  let introOpened = false;
+
+  function openIntro() {
+    if (introOpened) return;
+    introOpened = true;
+    clearInterval(introHold);
+    introGate.classList.add('done');
+  }
+
+  introHeartBtn.addEventListener('pointerdown', () => {
+    if (introOpened) return;
+    clearInterval(introHold);
+    introHold = setInterval(() => {
+      introProgress += 8;
+      introRing.style.setProperty('--p', Math.min(100, introProgress) + '%');
+      if (introProgress >= 100) openIntro();
+    }, 35);
+  });
+  introHeartBtn.addEventListener('click', () => {
+    if (introProgress < 40) openIntro();
+  });
+  window.addEventListener('pointerup', () => {
+    clearInterval(introHold);
+    if (!introOpened && introProgress < 100) {
+      introProgress = 0;
+      introRing.style.setProperty('--p', '0%');
+    }
+  });
+
+  // Навигация: клик, свайп, колесо мыши, стрелки
   const cards = Array.from(document.querySelectorAll('.card'));
   const navHint = document.getElementById('navHint');
   let current = 0;
+  let wheelLock = false;
 
   function goTo(index) {
+    if (!introOpened) openIntro();
     if (index < 0 || index >= cards.length) return;
     cards[current].classList.remove('active');
     current = index;
@@ -750,6 +847,22 @@
   }
 
   navHint.addEventListener('click', () => goTo(current + 1));
+
+  window.addEventListener('wheel', e => {
+    if (!introOpened || wheelLock) return;
+    if (e.target.closest('.lang-grid')) return;
+    if (Math.abs(e.deltaY) < 25) return;
+    wheelLock = true;
+    if (e.deltaY > 0) goTo(current + 1);
+    else goTo(current - 1);
+    setTimeout(() => { wheelLock = false; }, 450);
+  }, { passive: true });
+
+  window.addEventListener('keydown', e => {
+    if (!introOpened) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowRight') goTo(current + 1);
+    if (e.key === 'ArrowUp' || e.key === 'ArrowLeft') goTo(current - 1);
+  });
 
   let touchStartY = 0;
   document.addEventListener('touchstart', e => {
@@ -1007,4 +1120,4 @@
   });
 </script>
 </body>
-</html>
+</html>ыы
