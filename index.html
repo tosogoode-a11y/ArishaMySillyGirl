@@ -220,7 +220,7 @@
       width: 128px; height: 118px;
       transform: translate(-50%, -50%);
       pointer-events: none;
-      opacity: 0.28;
+      opacity: 0.25;
       transition: opacity 0.45s ease;
     }
     .final-half-roam {
@@ -233,9 +233,12 @@
       transition: left 0.42s cubic-bezier(0.2, 0.9, 0.3, 1), top 0.42s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.3s ease;
       will-change: left, top;
     }
-    .final-half-roam.visible { opacity: 1; pointer-events: auto; cursor: grab; touch-action: none; }
-    .final-half-roam.dragging { transition: none; cursor: grabbing; }
-    .final-half-roam.locked { pointer-events: none; filter: none; transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1), top 0.55s cubic-bezier(0.22, 1, 0.36, 1); }
+    .final-half-roam.visible { opacity: 1; pointer-events: auto; cursor: pointer; touch-action: none; }
+    .final-half-roam.locked {
+      pointer-events: none;
+      filter: none;
+      transition: left 0.55s cubic-bezier(0.22, 1, 0.36, 1), top 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
     .half-laugh {
       position: absolute; bottom: 100%; left: 50%;
       transform: translateX(-50%) translateY(-4px);
@@ -468,17 +471,19 @@
     </div>
   </main>
 
-  <!-- Половинки сердца, которые бегают по всему экрану (без лиц) -->
+  <!-- Половинки сердца, которые бегают по всему экрану (без лиц, нормальный стык) -->
   <div class="final-half-roam" id="roamLeft">
     <div class="half-laugh" id="laughLeft">хи-хи!</div>
     <svg viewBox="0 0 50 92" width="64" height="118">
-      <path d="M50 86 C50 86 6 58 6 28 C6 12 18 2 31 2 C40 2 47 7 50 14 Z" fill="#0b0b0f" stroke="#0b0b0f" stroke-width="2"/>
+      <path d="M50 86 C50 86 6 58 6 28 C6 12 18 2 31 2 C40 2 47 7 50 14 Z"
+            fill="#0b0b0f" stroke="#0b0b0f" stroke-width="1.8" stroke-linejoin="round"/>
     </svg>
   </div>
   <div class="final-half-roam" id="roamRight">
     <div class="half-laugh light-bubble" id="laughRight">не поймаешь!</div>
-    <svg viewBox="50 0 50 92" width="64" height="118">
-      <path d="M50 14 C53 7 60 2 69 2 C82 2 94 12 94 28 C94 58 50 86 50 86 Z" fill="#ffffff" stroke="#0b0b0f" stroke-width="2"/>
+    <svg viewBox="0 0 50 92" width="64" height="118">
+      <path d="M0 86 C0 86 44 58 44 28 C44 12 32 2 19 2 C10 2 3 7 0 14 Z"
+            fill="#ffffff" stroke="#0b0b0f" stroke-width="1.8" stroke-linejoin="round"/>
     </svg>
   </div>
 
@@ -979,10 +984,12 @@
     function getTargetCoords() {
       const slot = document.getElementById("finalHeartSlot");
       const r = slot.getBoundingClientRect();
+      const centerX = r.left + r.width / 2;
+      const topY = r.top + (r.height - 118) / 2;
       return {
-        lx: r.left,
-        rx: r.left + 64,
-        y: r.top
+        lx: centerX - 64,
+        rx: centerX,
+        y: topY
       };
     }
 
@@ -1011,7 +1018,7 @@
       if (slot) slot.style.opacity = "0";
       const status = document.getElementById("finalStatus");
       const note = document.getElementById("finalNote");
-      if (status) status.textContent = "сами решили. сошлись.";
+      if (status) status.textContent = "сошлись.";
       note?.classList.add("show");
       burstHearts(36);
       showToast("навсегда");
@@ -1072,7 +1079,6 @@
       jumpRandom();
       roamTimer = setInterval(jumpRandom, 920);
 
-      // Если тапнуть по половинке, она дразнится и отскакивает дальше, пока не устанет
       const teaseOnTap = (e) => {
         if (finalMerged) return;
         e.stopPropagation();
