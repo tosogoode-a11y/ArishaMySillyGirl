@@ -170,6 +170,33 @@
       white-space: pre-line; max-width: 40ch; color: #e6e6ee;
     }
     .card.light-accent .body-text { color: #191922; }
+
+    /* Мини-игра: человечек до дискорда */
+    .dc-game {
+      width: 100%; max-width: 340px; height: 118px;
+      border-radius: 16px; border: 1px solid rgba(9,9,13,0.18);
+      background: rgba(14,14,20,0.92); color: #fff;
+      position: relative; overflow: hidden; margin: 6px 0 12px;
+      touch-action: none;
+    }
+    .dc-bed {
+      position: absolute; left: 10px; bottom: 20px; font-size: 11px; color: #b8b8c8;
+      padding: 4px 8px; border-radius: 8px; background: rgba(255,255,255,0.08);
+    }
+    .dc-target {
+      position: absolute; right: 10px; bottom: 20px; font-size: 11px; font-weight: 700;
+      color: #8ea1e1; padding: 4px 8px; border-radius: 8px; border: 1px solid #5865F2;
+    }
+    .dc-runner {
+      position: absolute; bottom: 18px; left: 95px;
+      font-size: 24px; cursor: grab; touch-action: none;
+    }
+    .dc-runner:active { cursor: grabbing; }
+    .dc-caption {
+      position: absolute; top: 8px; left: 50%; transform: translateX(-50%);
+      width: 94%; font-size: 11.5px; color: #e6e6ee; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+
     .promises { width: 100%; max-width: 390px; display: flex; flex-direction: column; gap: 9px; margin-top: 6px; }
     .promise-card {
       padding: 13px 15px; border-radius: 16px; cursor: pointer;
@@ -320,6 +347,7 @@
       },
       {
         light: true, kicker: "первый день", title: "не хотел оставлять одну",
+        dcGame: true,
         body: "в первый день знакомства я ради тебя сбил режим.\n\nты хотела ещё играть и отправляла спать, меня уже вырубало, но я всё равно досидел с тобой до конца, просто не мог оставить тебя одну.",
         hearts: "🤍  🖤  🤍"
       },
@@ -336,7 +364,7 @@
       { light: false, kicker: "три вещи", title: "нажми на каждую", promises: true },
       {
         light: true, kicker: "в три ночи", title: "тихие слова",
-        typewriter: "мне не нужно громких слов. даже когда ты сонная и пишешь лесенкой, для меня это самый родной вайб на свете."
+        typewriter: "Даже её сонное «м?..» самое лучшее что я могу слышать за день."
       },
       { light: false, kicker: "на разных языках", title: "я тебя люблю", body: "найди свой в поиске ниже.", isLangs: true },
       { light: true, kicker: "финал", title: "собери сердце", finaleHeart: true }
@@ -490,7 +518,8 @@
     const stage = document.getElementById("stage"), progressBar = document.getElementById("progressBar");
     const swipeHud = document.getElementById("swipeHud"), hudText = document.getElementById("hudText");
     const crackOverlay = document.getElementById("crackOverlay");
-    let idx = 0, startY = 0, dy = 0, dragging = false, zooCount = 0, typedDone = false;
+    let idx = 0, startY = 0, dy = 0, dragging = false, typedDone = false;
+    let dcStarted = false, dcStopped = false;
     let finalStarted = false, canDragFinal = false, leftDone = false, rightDone = false;
 
     const cardEls = CARDS.map((c) => {
@@ -499,6 +528,18 @@
       const k = document.createElement("div"); k.className = "kicker"; k.textContent = c.kicker;
       const t = document.createElement("h2"); t.className = "title"; t.textContent = c.title;
       el.append(k, t);
+
+      if (c.dcGame) {
+        const box = document.createElement("div"); box.className = "dc-game"; box.id = "dcGame";
+        box.innerHTML = `
+          <div class="dc-caption" id="dcCaption">Останови меня, это я в первый день знакомства</div>
+          <div class="dc-bed">🛏️ кровать</div>
+          <div class="dc-runner" id="dcRunner">🏃</div>
+          <div class="dc-target">🎧 discord</div>
+        `;
+        el.append(box);
+      }
+
       if (c.body) { const b = document.createElement("p"); b.className = "body-text"; b.textContent = c.body; el.append(b); }
       if (c.typewriter) { const b = document.createElement("p"); b.className = "body-text"; b.dataset.typewriter = c.typewriter; el.append(b); }
       if (c.promises) {
@@ -555,6 +596,51 @@
       if (c.hearts) { const h = document.createElement("div"); h.className = "mini-row"; h.textContent = c.hearts; el.append(h); }
       stage.append(el); return el;
     });
+
+    function setupDcGame() {
+      if (dcStarted) return;
+      dcStarted = true;
+      const box = document.getElementById("dcGame");
+      const runner = document.getElementById("dcRunner");
+      const caption = document.getElementById("dcCaption");
+      if (!box || !runner) return;
+
+      let x = 95;
+      let draggingRunner = false;
+      const timer = setInterval(() => {
+        if (dcStopped || draggingRunner) return;
+        const maxX = box.clientWidth - 78;
+        x = Math.min(maxX, x + 2.2);
+        runner.style.left = x + "px";
+        if (x >= maxX - 4) {
+          dcStopped = true;
+          clearInterval(timer);
+          caption.textContent = "добежал до дс, но всё равно остался с тобой";
+        }
+      }, 40);
+
+      runner.addEventListener("pointerdown", e => {
+        if (dcStopped) return;
+        e.stopPropagation();
+        draggingRunner = true;
+        runner.setPointerCapture(e.pointerId);
+      });
+      runner.addEventListener("pointermove", e => {
+        if (!draggingRunner || dcStopped) return;
+        e.stopPropagation();
+        const r = box.getBoundingClientRect();
+        x = Math.max(12, Math.min(r.width - 78, e.clientX - r.left - 14));
+        runner.style.left = x + "px";
+        if (x <= 58) {
+          dcStopped = true;
+          draggingRunner = false;
+          clearInterval(timer);
+          caption.textContent = "поймала. утащила в кровать";
+          burstHearts(12, e.clientX, e.clientY);
+        }
+      });
+      runner.addEventListener("pointerup", () => { draggingRunner = false; });
+    }
 
     function setupFinalGame() {
       if (finalStarted) return;
@@ -651,6 +737,7 @@
       });
       hudText.textContent = idx === CARDS.length - 1 ? "сначала" : "свайп вверх";
       runTypewriter();
+      if (idx === 1) setupDcGame();
       if (idx === CARDS.length - 1) setupFinalGame();
     }
     function go(n) { idx = (n + CARDS.length) % CARDS.length; render(); }
@@ -667,7 +754,7 @@
       if (e.key === "ArrowUp" || e.key === "ArrowLeft") go(idx - 1);
     });
     stage.addEventListener("pointerdown", e => {
-      if (e.target.closest("input, .lang-box, button, .quote-chip, .promise-card, .final-arena")) return;
+      if (e.target.closest("input, .lang-box, button, .quote-chip, .promise-card, .final-arena, .dc-game")) return;
       dragging = true; startY = e.clientY; dy = 0;
     });
     stage.addEventListener("pointermove", e => {
